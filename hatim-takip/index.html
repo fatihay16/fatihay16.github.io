@@ -96,7 +96,7 @@ months.forEach((m,i)=>{
 const numbers=m[who], card=document.createElement("article");card.className="month"+(i===current?" current":"");card.id="month-"+i;
 const head=document.createElement("div");head.className="monthhead";
 const title=document.createElement("h3");title.textContent=m.label;head.appendChild(title);
-const tag=document.createElement("span");tag.className="tag";tag.textContent=i===current?"AKTİF AY":"";if(!tag.textContent)tag.style.visibility="hidden";head.appendChild(tag);card.appendChild(head);
+const tag=document.createElement("span");tag.className="tag";tag.textContent=i===current?"BU AY":"";if(!tag.textContent)tag.style.visibility="hidden";head.appendChild(tag);card.appendChild(head);
 const list=document.createElement("div");list.className="juzlist";
 numbers.forEach(n=>{
 const id=p+"-"+m.label+"-"+n;const isDone=!!state.done[id];if(isDone)complete++;
