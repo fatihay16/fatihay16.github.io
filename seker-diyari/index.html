@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#5526a8">
+<meta name="description" content="Şeker Diyarı - renkleri eşleştir, puanları topla!">
+<title>Şeker Diyarı</title>
+<style>
+:root{--ink:#35205f;--purple:#6b36c8;--pink:#ff6fb1;--gold:#ffd66b;--glass:rgba(255,255,255,.17)}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:white;background:radial-gradient(circle at 15% 15%,#ff9acb 0,transparent 28%),radial-gradient(circle at 90% 20%,#79d8ff 0,transparent 25%),linear-gradient(145deg,#5423a0,#9b48c9 55%,#ef72ad);display:flex;justify-content:center;align-items:center;padding:16px;overflow-x:hidden}
+.app{width:min(100%,510px);text-align:center}.brand{font-size:clamp(28px,7vw,42px);font-weight:1000;letter-spacing:-1.5px;text-shadow:0 4px 0 #51228c,0 7px 18px #35115b88;margin:2px 0 12px}.brand span{color:#ffe27a}
+.panel{background:linear-gradient(160deg,#ffffff38,#ffffff14);border:1px solid #ffffff55;border-radius:26px;padding:14px;box-shadow:0 18px 50px #30105b55;backdrop-filter:blur(12px)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.stat{background:#ffffff25;border-radius:15px;padding:8px 4px;border:1px solid #ffffff30}.stat small{display:block;font-size:11px;font-weight:800;opacity:.85;letter-spacing:.7px}.stat strong{font-size:23px;text-shadow:0 2px 5px #31105b66}
+.goal{font-weight:800;font-size:14px;margin:5px 0 12px;color:#fff4c7}.board-wrap{padding:7px;background:linear-gradient(135deg,#35156d,#6d31aa);border-radius:20px;box-shadow:inset 0 3px 8px #17073588,0 6px 0 #39156f}
+.board{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;touch-action:manipulation;user-select:none}.tile{aspect-ratio:1;border:0;border-radius:12px;background:linear-gradient(145deg,#ffffff35,#ffffff0d);display:grid;place-items:center;font-size:clamp(23px,6vw,34px);cursor:pointer;position:relative;box-shadow:inset 0 2px 4px #ffffff45,inset 0 -3px 5px #27104b55;transition:transform .12s,filter .12s; padding:0}.tile:active{transform:scale(.91)}.tile.selected{outline:3px solid #fff;filter:brightness(1.2);transform:scale(1.06);z-index:2}.tile.hint{animation:pulse .65s infinite alternate}@keyframes pulse{to{transform:scale(1.09);filter:brightness(1.3)}}
+.controls{display:flex;gap:9px;margin-top:13px}.btn{border:0;border-radius:15px;padding:12px 10px;font-weight:900;font-size:14px;cursor:pointer;color:#57258e;background:linear-gradient(#fff3b0,#ffc94e);box-shadow:0 4px 0 #b56d27;flex:1}.btn.secondary{color:white;background:linear-gradient(#a77bf0,#7040c8);box-shadow:0 4px 0 #472080}.btn:active{transform:translateY(3px);box-shadow:none}.message{min-height:25px;margin:11px 0 0;font-weight:800;color:#fff3bd;font-size:14px}.footer{font-size:11px;opacity:.72;margin-top:12px}
+.overlay{position:fixed;inset:0;background:#210b49bb;display:none;align-items:center;justify-content:center;padding:20px;z-index:5}.dialog{width:min(100%,360px);background:linear-gradient(145deg,#fff4d5,#ffd2ed);color:#51258b;border-radius:25px;padding:25px;box-shadow:0 20px 70px #17052d99}.dialog h2{font-size:28px;margin:0 0 8px}.dialog p{font-weight:700}.dialog .btn{width:100%;margin-top:10px}
+@media(max-width:380px){body{padding:8px}.panel{padding:9px}.board{gap:3px}.tile{border-radius:9px}.stat strong{font-size:20px}}
+</style>
+</head>
+<body>
+<main class="app">
+ <div class="brand">🍭 ŞEKER <span>DİYARI</span></div>
+ <section class="panel">
+  <div class="stats">
+   <div class="stat"><small>PUAN</small><strong id="score">0</strong></div>
+   <div class="stat"><small>HAMLE</small><strong id="moves">25</strong></div>
+   <div class="stat"><small>HEDEF</small><strong id="target">1500</strong></div>
+  </div>
+  <div class="goal">✨ Hedef puana ulaş, bölümü tamamla! ✨</div>
+  <div class="board-wrap"><div class="board" id="board" aria-label="Şeker eşleştirme oyun alanı"></div></div>
+  <div class="controls">
+   <button class="btn" id="shuffle">🔀 Karıştır</button>
+   <button class="btn secondary" id="restart">↻ Yeniden başla</button>
+  </div>
+  <div class="message" id="message">Yan yana iki şekere dokun ve yerlerini değiştir!</div>
+ </section>
+ <div class="footer">Şeker Diyarı · Ücretsiz mini oyun</div>
+</main>
+<div class="overlay" id="overlay"><div class="dialog"><h2 id="resultTitle">Harika!</h2><p id="resultText"></p><button class="btn" id="again">Tekrar oyna</button></div></div>
+<script>
+(()=>{
+const icons=['🍓','🍋','🍇','🍊','🍬','🫐'];
+const size=8, target=1500, startMoves=25;
+let cells=[],selected=-1,score=0,moves=startMoves,busy=false,level=1;
+const board=document.getElementById('board'),scoreEl=document.getElementById('score'),movesEl=document.getElementById('moves'),targetEl=document.getElementById('target'),message=document.getElementById('message');
+const rand=()=>Math.floor(Math.random()*icons.length);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function makeBoard(){cells=Array(size*size).fill(0).map(()=>rand());for(let i=0;i<cells.length;i++){while((i%size>=2&&cells[i]===cells[i-1]&&cells[i]===cells[i-2])||(i>=size*2&&cells[i]===cells[i-size]&&cells[i]===cells[i-size*2]))cells[i]=rand()}if(!hasMove())makeBoard();render()}
+function render(){board.innerHTML='';cells.forEach((v,i)=>{const b=document.createElement('button');b.className='tile'+(selected===i?' selected':'');b.textContent=icons[v];b.setAttribute('aria-label','Şeker '+(i+1));b.addEventListener('click',()=>tap(i));board.appendChild(b)});scoreEl.textContent=score.toLocaleString('tr-TR');movesEl.textContent=moves;targetEl.textContent=target.toLocaleString('tr-TR')}
+function matches(){const found=new Set();for(let r=0;r<size;r++){let c=0;while(c<size){let j=c+1;while(j<size&&cells[r*size+j]===cells[r*size+c])j++;if(j-c>=3)for(let k=c;k<j;k++)found.add(r*size+k);c=j}}for(let c=0;c<size;c++){let r=0;while(r<size){let j=r+1;while(j<size&&cells[j*size+c]===cells[r*size+c])j++;if(j-r>=3)for(let k=r;k<j;k++)found.add(k*size+c);r=j}}return [...found]}
+function hasMove(){for(let i=0;i<cells.length;i++){for(const j of [i+1,i+size]){if(j>=cells.length||(j===i+1&&Math.floor(i/size)!==Math.floor(j/size)))continue;[cells[i],cells[j]]=[cells[j],cells[i]];const ok=matches().length>0;[cells[i],cells[j]]=[cells[j],cells[i]];if(ok)return true}}return false}
+async function tap(i){if(busy)return;if(selected===-1){selected=i;render();return}if(selected===i){selected=-1;render();return}const a=selected,b=i;selected=-1;if(Math.abs(a-b)!==size&&!(Math.floor(a/size)===Math.floor(b/size)&&Math.abs(a-b)===1)){selected=b;render();return}busy=true;[cells[a],cells[b]]=[cells[b],cells[a]];render();await sleep(120);if(!matches().length){[cells[a],cells[b]]=[cells[b],cells[a]];message.textContent='Bu hamlede eşleşme olmadı. Başka bir ikili dene!';render();busy=false;return}moves--;await resolve();busy=false;checkEnd()}
+async function resolve(){let chain=0;while(true){const hit=matches();if(!hit.length)break;chain++;score+=hit.length*60*chain;hit.forEach(i=>cells[i]=-1);render();await sleep(150);for(let c=0;c<size;c++){let write=size-1;for(let r=size-1;r>=0;r--){const idx=r*size+c;if(cells[idx]!==-1){cells[write*size+c]=cells[idx];write--}}while(write>=0){cells[write*size+c]=rand();write--}}render();await sleep(140)}message.textContent=chain>1?'🔥 '+chain+' zincir! Harika gidiyorsun!':'✨ Güzel eşleşme!';}
+function checkEnd(){if(score>=target){document.getElementById('resultTitle').textContent='🏆 Bölüm tamamlandı!';document.getElementById('resultText').textContent='Tebrikler! '+score.toLocaleString('tr-TR')+' puan topladın.';document.getElementById('again').textContent='Sonraki bölüm';document.getElementById('overlay').style.display='flex'}else if(moves<=0){document.getElementById('resultTitle').textContent='Biraz daha dene!';document.getElementById('resultText').textContent='Puanın: '+score.toLocaleString('tr-TR')+'. Hedef: '+target.toLocaleString('tr-TR');document.getElementById('again').textContent='Tekrar oyna';document.getElementById('overlay').style.display='flex'}}
+function restart(){score=0;moves=startMoves;selected=-1;busy=false;message.textContent='Yan yana iki şekere dokun ve yerlerini değiştir!';document.getElementById('overlay').style.display='none';makeBoard()}
+document.getElementById('restart').onclick=restart;document.getElementById('again').onclick=()=>{if(score>=target){level++;}restart()};document.getElementById('shuffle').onclick=()=>{if(busy)return;cells.sort(()=>Math.random()-.5);selected=-1;if(!hasMove())makeBoard();else render();message.textContent='Tahta karıştırıldı! Yeni eşleşmeler bul.'};
+makeBoard();
+})();
+</script>
+</body>
+</html>
