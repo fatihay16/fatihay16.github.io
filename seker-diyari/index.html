@@ -91,6 +91,7 @@ $('hint').onclick=()=>{if(busy)return;for(let i=0;i<cells.length;i++)for(const j
 $('shuffle').onclick=()=>{if(busy)return;if(coins<1){message.textContent='Karıştırmak için 1 altın gerekli.';return}coins--;cells.sort(()=>Math.random()-.5);selected=-1;if(!hasMove())makeBoard();else render();message.textContent='Tahta karıştırıldı!';};
 $('daily').onclick=()=>{const day=new Date().toLocaleDateString('en-CA');let last='';try{last=localStorage.getItem('sekerDaily')||''}catch(e){}if(last===day){show('🎁 Günlük ödül','Bugünkü ödülünü zaten aldın. Yarın tekrar gel!');return}try{localStorage.setItem('sekerDaily',day)}catch(e){}coins+=25;rockets++;bombs++;if(lives<lifeMax)lives++;save();update();show('🎉 Günlük ödülün hazır!','25 altın 🪙 + 1 roket 🚀 + 1 bomba 💣'+(lives<=lifeMax?' + can yenileme':'')+'<p>Yarın tekrar uğra!</p>','Harika!')};
 $('lifeInfo').onclick=()=>{regenLives();const remain=lives<lifeMax?Math.max(0,lifeMs-(Date.now()-lifeAt)):0;show('❤️ Can sistemi','Canların 5 ile sınırlı. Her 30 dakikada bir can yenilenir.<p>Mevcut can: '+lives+'/5</p><p>Sonraki can: '+(lives===5?'Hazır':Math.ceil(remain/60000)+' dakika')+'</p>','Tamam')};
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
 load();startLevel(false);
 setInterval(()=>{const before=lives;regenLives();if(lives!==before)update()},15000);
 })();
